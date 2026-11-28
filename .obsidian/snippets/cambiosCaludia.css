@@ -1,0 +1,12 @@
+body {
+  --file-line-width: 800px;
+}
+
+
+.cm-line {
+  text-align: justify;
+}
+
+.markdown-reading-view p {
+  text-align: justify;
+}

@@ -1,0 +1,8 @@
+{
+  "showRibbon": false,
+  "cssTheme": "Composer",
+  "enabledCssSnippets": [
+    "cambiosCaludia"
+  ],
+  "interfaceFontFamily": "JetBrainsMonoNL Nerd Font Mono"
+}
