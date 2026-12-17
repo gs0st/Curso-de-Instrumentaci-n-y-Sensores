@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio 01a interactivo</title>
+<meta name="claude:search" content="Simulador interactivo para caracterizar un termómetro: con deslizadores se cambian sensibilidad, offset, curvatura, histéresis, ruido y número de ciclos, y se ven al instante la lectura del sensor en un baño a temperatura fija, los residuos, la histéresis, la repetibilidad y una tabla de valores verdaderos frente a estimados. Incluye un experimento que compara cómo responden los errores sistemáticos y aleatorios al promediar, y una verificación de presupuesto de error clínico. Paleta cálida de tonos crema, gris y naranja arcilla, con modo claro y oscuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf9f5,#262624);--pan:light-dark(#f0eee6,#30302e);--card:light-dark(#e8e6dc,#3a3936);
+--ink:light-dark(#141413,#f5f4ee);--mut:light-dark(#5e5d59,#b0aea5);--line:light-dark(#dcd9cc,#4a4945);--zero:light-dark(#a3a197,#76746d);
+--clay:light-dark(#c15f3c,#d97757);--blue:light-dark(#4d7fb3,#8ab4dd);--grn:light-dark(#5b7a3e,#a3bd86);--bad:light-dark(#b5372b,#f08a7e);--track:light-dark(#faf9f5,#262624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-family:Lora,Georgia,serif;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+button,input{font:inherit}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pan);padding:22px 0 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button,.btn,.seg button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.presets button:hover,.btn:hover,.seg button:hover{border-color:var(--clay)}
+.presets button.on,.seg button.on{background:var(--clay);color:#fff;border-color:var(--clay);font-weight:600}
+</style>
+<header>
+ <div class="wrap">
+  <h1>Laboratorio 01a: caracteriza un termómetro moviendo su modelo</h1>
+  <p>Tú decides cómo es el sensor «verdadero»; la app simula la calibración (30 → 45 °C, subiendo y bajando) y estima sus características como lo haría un laboratorio. Compara lo que el método recupera con lo que de verdad pusiste.</p>
+  <div class="presets" id="presets"></div>
+ </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;padding:18px 0}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--pan);border-radius:14px;padding:16px;align-self:start}
+@media(min-width:861px){aside{position:sticky;top:12px}}
+aside h2{font-size:19px;margin-bottom:6px}
+.ctl{padding:10px 0;border-bottom:1px solid var(--line)}
+.ctl:last-of-type{border-bottom:0}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ctl label b{color:var(--clay);font-variant-numeric:tabular-nums;font-weight:600}
+.ctl small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+input[type=range]{width:100%;height:32px;accent-color:var(--clay)}
+.row{display:flex;gap:8px;margin-top:10px}
+.row .btn{flex:1}
+.panels{display:grid;gap:18px}
+.card{background:var(--pan);border-radius:14px;padding:16px}
+.card h2{font-size:21px}
+.card .sub{color:var(--mut);font-size:14px;margin:4px 0 8px}
+.chart{width:100%;height:300px;display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.stats,.stats.s3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border-radius:10px;padding:10px 12px}
+.stat .v{font-size:26px;font-weight:700;color:var(--clay);font-variant-numeric:tabular-nums;line-height:1.15}
+.stat .l{font-size:13px;color:var(--mut)}
+.bath{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;align-items:end}
+@media(max-width:700px){.bath{grid-template-columns:minmax(0,1fr)}}
+.bath .ctl{border:0;padding:4px 0}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:8px 10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.good{color:var(--grn);font-weight:600}td.warn{color:var(--clay);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<div class="wrap">
+<main>
+ <aside>
+  <h2>Modelo verdadero del sensor</h2>
+  <small style="color:var(--mut)">V<sub>o</sub>(T) = V<sub>off</sub> + S·T + c·(T − 37,5)² ± h/2 + ruido</small>
+  <div id="ctls"></div>
+  <div class="row"><button class="btn" id="reseed">Nuevos datos (otra semilla)</button></div>
+  <p class="note" id="seedtxt"></p>
+ </aside>
+
+ <div class="panels">
+  <section class="card">
+   <h2>El sensor dentro del baño</h2>
+   <p class="sub">Sumerges el sensor en un baño a temperatura fija y lo lees con la sensibilidad nominal (10 mV/°C). La lectura se acerca a la referencia con una constante de tiempo τ y se queda con su error estático. Banda sombreada: ±0,1 °C alrededor de la temperatura del baño.</p>
+   <div class="bath">
+    <div class="ctl"><label for="bT"><span>Temperatura del baño</span><b id="bTo"></b></label><input type="range" id="bT" min="30" max="45" step="0.5"></div>
+    <div class="ctl"><label for="bTau"><span>Constante de tiempo τ</span><b id="bTauo"></b></label><input type="range" id="bTau" min="1" max="20" step="0.5"></div>
+    <div class="ctl"><label><span>Cómo llega al punto</span></label><div class="seg" id="bDir"><button data-d="-1">Subiendo (desde −5 °C)</button><button data-d="1">Bajando (desde +5 °C)</button></div></div>
+   </div>
+   <div class="seg" id="bZoom" style="max-width:440px;margin-top:8px"><button data-z="1">Vista ampliada ±1,5 °C</button><button data-z="0">Vista completa</button>
+   </div>
+   <svg class="chart" id="cBath" role="img" aria-label="Lectura del sensor frente al tiempo"></svg>
+   <div class="stats s3" id="bStats"></div>
+   <p class="note">La respuesta en el tiempo (orden 1, τ) es el tema de la clase 01b; aquí sirve para ver que esperar no elimina el error estático.</p>
+  </section>
+
+  <section class="card">
+   <h2>Residuos respecto a la recta de referencia</h2>
+   <p class="sub">Aquí se ven las imperfecciones que la curva cruda esconde. Por extremos el error es cero en 30 y 45 °C; por mínimos cuadrados se reparte a ambos lados.</p>
+   <svg class="chart" id="cRes" role="img" aria-label="Residuos frente a temperatura"></svg>
+   <div class="stats" id="stats"></div>
+  </section>
+
+  <div class="two">
+   <section class="card">
+    <h2>Histéresis: bajada − subida</h2>
+    <p class="sub">Puntos: diferencia medida en cada temperatura. Línea discontinua: valor verdadero h.</p>
+    <svg class="chart" id="cHys" role="img" aria-label="Diferencia entre ramas"></svg>
+   </section>
+   <section class="card">
+    <h2>Repetibilidad: s por punto</h2>
+    <p class="sub">Desviación estándar de los n ciclos en cada temperatura. Línea discontinua: σ verdadera.</p>
+    <svg class="chart" id="cRep" role="img" aria-label="Desviación estándar por punto"></svg>
+   </section>
+  </div>
+
+  <section class="card">
+   <h2>Lo que pusiste frente a lo que el método estima</h2>
+   <p class="sub">Todo error también en °C (e<sub>x</sub> = e<sub>y</sub> / S). FSO estimado entre 30 y 45 °C.</p>
+   <div class="scroll"><table id="tbl"></table></div>
+  </section>
+ </div>
+</main>
+</div>
+
+<style>
+.band{background:var(--pan);padding:22px 0;margin-top:6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band h2{font-size:clamp(22px,3vw,32px)}
+.band .sub{color:var(--mut);max-width:75ch;margin:8px 0 12px}
+.exp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.exp{grid-template-columns:minmax(0,1fr)}}
+.exp .card{background:var(--bg)}
+.exp h3{font-size:17px;margin-bottom:4px}
+.exp .chart{height:240px}
+</style>
+<section class="band">
+ <div class="wrap">
+  <h2>Experimento: ¿qué se arregla promediando más ciclos?</h2>
+  <p class="sub">Con los parámetros que tienes ahora, la app repite la calibración con n = 3 a 100 ciclos (40 semillas por cada n) y grafica la media de cada estimación. Mira cuál baja con n y cuál se queda quieta.</p>
+  <div class="exp">
+   <div class="card"><h3>No linealidad (mín. cuadrados)</h3><svg class="chart" id="eNL"></svg></div>
+   <div class="card"><h3>Histéresis: máxima y media</h3><svg class="chart" id="eH"></svg></div>
+   <div class="card"><h3>Dispersión de s entre puntos (máx − mín)</h3><svg class="chart" id="eS"></svg></div>
+  </div>
+  <p class="note">Eje horizontal logarítmico. Las curvas del experimento se recalculan al soltar un deslizador.</p>
+ </div>
+</section>
+
+<style>
+.clin{padding:22px 0 40px}
+.clin h2{font-size:clamp(22px,3vw,32px)}
+.clin .sub{color:var(--mut);max-width:75ch;margin:8px 0 12px}
+.lock{background:var(--pan);border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.lock p{margin:0;flex:1 1 320px}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.bars{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar .t{height:22px;background:var(--track);border-radius:6px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:6px}
+.bar .t .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--clay)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.tot{font-size:18px;margin-top:10px}
+.tot.ok b{color:var(--grn)}.tot.no b{color:var(--bad)}
+</style>
+<section class="clin">
+ <div class="wrap">
+  <h2>Verificación clínica: ±0,1 °C entre 35 y 42 °C</h2>
+  <p class="sub">Presupuesto de peor caso si lees el sensor con su sensibilidad nominal (10 mV/°C, recta por el origen, como un LM35), calculado con los parámetros verdaderos que elegiste. La línea naranja de cada barra marca 0,1 °C.</p>
+  <div class="lock" id="lock">
+   <p><b>Modo reto.</b> Esta sección responde la parte «sin calibrar» de la pregunta 2. Escribe primero tu respuesta con números en °C y después ábrela para comprobarla.</p>
+   <button class="btn" id="unlock">Ya respondí la pregunta 2: mostrar verificación</button>
+  </div>
+  <div class="bars" id="clin" hidden></div>
+  <p class="note" id="clinNote" hidden>La suma de peor caso es pesimista y mezcla un error aleatorio (1σ) con sistemáticos; tampoco incluye la incertidumbre del baño de referencia ni la de la propia calibración, así que «cumple» aquí es optimista en ese sentido. En la semana 2 aprenderás a combinar todo en cuadratura y a elegir el factor de cobertura.</p>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=2)=>(Number.isFinite(x)?x:0).toFixed(d).replace('.',',').replace(/^-(0,0*)$/,'$1');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let K={};
+function pal(){
+ // light-dark() no se resuelve con getPropertyValue: lo leemos de un elemento sonda
+ const pr=$('probe')||document.body.appendChild(Object.assign(document.createElement('i'),{id:'probe',hidden:true}));
+ const get=v=>{pr.style.color=`var(${v})`;return getComputedStyle(pr).color};
+ K={ink:get('--ink'),mut:get('--mut'),line:get('--line'),zero:get('--zero'),clay:get('--clay'),blue:get('--blue'),grn:get('--grn'),pan:get('--pan')};
+}
+const T=[];for(let t=30;t<=45;t++)T.push(t);
+
+const DEF={S:10,Voff:2,c:-30,h:0.6,sig:0.3,n:3};
+const P={...DEF};let seed=2026;
+const B={T:37,tau:6,dir:-1,zoom:true};
+const CTL=[
+ {k:'S',lab:'Sensibilidad S',u:'mV/°C',min:9.8,max:10.2,st:0.01,d:2,h:'Pendiente real. La nominal de lectura es 10,00.'},
+ {k:'Voff',lab:'Offset V<sub>off</sub>',u:'mV',min:-5,max:5,st:0.1,d:1,h:'Desplazamiento de toda la curva.'},
+ {k:'c',lab:'Curvatura c',u:'µV/°C²',min:-80,max:80,st:1,d:0,h:'Error sistemático de forma: no linealidad.'},
+ {k:'h',lab:'Histéresis h',u:'mV',min:0,max:2,st:0.05,d:2,h:'Bajada queda h por encima de subida.'},
+ {k:'sig',lab:'Ruido σ',u:'mV',min:0,max:1.5,st:0.05,d:2,h:'Error aleatorio de cada lectura.'},
+ {k:'n',lab:'Ciclos n',u:'',min:2,max:100,st:1,d:0,h:'Repeticiones subida + bajada.'},
+];
+const PRE=[
+ {n:'Laboratorio original',p:{...DEF}},
+ {n:'30 ciclos',p:{...DEF,n:30}},
+ {n:'Sin curvatura (c = 0)',p:{...DEF,c:0}},
+ {n:'Sin ruido (σ = 0)',p:{...DEF,sig:0}},
+ {n:'Sensor ideal',p:{S:10,Voff:0,c:0,h:0,sig:0,n:3}},
+];
+
+function rng(s){let a=s>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+ return ()=>{let x=0;while(x===0)x=u();return Math.sqrt(-2*Math.log(x))*Math.cos(2*Math.PI*u())}}
+
+function sim(p,sd){
+ const g=rng(sd),S=p.S/1000,Vo=p.Voff/1000,c=p.c*1e-6,h=p.h/1000,s=p.sig/1000,n=Math.round(p.n);
+ const mod=(t,d)=>Vo+S*t+c*(t-37.5)**2+d*h/2;
+ const up=[],dn=[];
+ for(let k=0;k<n;k++){up.push(T.map(t=>mod(t,-1)+s*g()));dn.push(T.map(t=>mod(t,1)+s*g()))}
+ const mean=(A,i)=>A.reduce((a,r)=>a+r[i],0)/A.length;
+ const sd2=(A,i)=>{const m=mean(A,i);return A.reduce((a,r)=>a+(r[i]-m)**2,0)/(A.length-1)};
+ const mu=T.map((_,i)=>mean(up,i)),md=T.map((_,i)=>mean(dn,i));
+ const Vm=T.map((_,i)=>(mu[i]+md[i])/2);
+ const N=T.length,xb=T.reduce((a,b)=>a+b)/N,yb=Vm.reduce((a,b)=>a+b)/N;
+ let sxy=0,sxx=0;T.forEach((t,i)=>{sxy+=(t-xb)*(Vm[i]-yb);sxx+=(t-xb)**2});
+ const b=sxy/sxx,a=yb-b*xb;
+ const be=(Vm[N-1]-Vm[0])/(T[N-1]-T[0]),ae=Vm[0]-be*T[0];
+ const FSO=Vm[N-1]-Vm[0];
+ const re=T.map((t,i)=>Vm[i]-(ae+be*t)),rl=T.map((t,i)=>Vm[i]-(a+b*t));
+ const dif=T.map((_,i)=>md[i]-mu[i]);
+ const sp=T.map((_,i)=>Math.sqrt((sd2(up,i)+sd2(dn,i))/2));
+ const mx=A=>Math.max(...A.map(Math.abs));
+ return {b,a,be,FSO,re,rl,dif,sp,NLe:mx(re),NLl:mx(rl),Hmax:mx(dif),Hmean:dif.reduce((x,y)=>x+y)/N,
+  sMean:sp.reduce((x,y)=>x+y)/N,sMin:Math.min(...sp),sMax:Math.max(...sp)};
+}
+
+// --- gráfico SVG genérico ---
+function chart(svg,o){
+ const W=svg.clientWidth||600,H=svg.clientHeight||300,m={l:52,r:o.rpad??18,t:14,b:40};
+ const xs=o.series.flatMap(s=>s.x),ys=o.series.flatMap(s=>s.y).concat(o.yInc||[]);
+ let [x0,x1]=o.xr||[Math.min(...xs),Math.max(...xs)];
+ let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<1e-9){y0-=1;y1+=1}const py=(y1-y0)*0.08;y0-=py;y1+=py;
+ if(o.yr)[y0,y1]=o.yr;
+ if(o.y0)y0=Math.min(0,y0);
+ const lx=o.logx,tx=v=>lx?Math.log10(v):v;
+ const X=v=>m.l+(tx(v)-tx(x0))/(tx(x1)-tx(x0))*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+ const step=(()=>{const r=(y1-y0)/5,p=10**Math.floor(Math.log10(r)),q=r/p;return(q<1.5?1:q<3.5?2:q<7.5?5:10)*p})();
+ let s='';
+ (o.bands||[]).forEach(b=>{s+=`<rect x="${m.l}" width="${W-m.l-m.r}" y="${Y(b.hi)}" height="${Math.max(0,Y(b.lo)-Y(b.hi))}" fill="${b.c}" opacity="0.16"/>`});
+ for(let v=Math.ceil(y0/step)*step;v<=y1+1e-12;v+=step){const yy=Y(v);
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="${Math.abs(v)<step/1e3&&!o.noZero?K.zero:K.line}" stroke-width="1"/><text x="${m.l-6}" y="${yy+4}" fill="${K.mut}" font-size="12" text-anchor="end">${f(v,o.yd??(step<0.1?2:step<1?1:0))}</text>`}
+ const xt=o.xticks||T.filter(t=>t%3===0);
+ xt.forEach(v=>{s+=`<text x="${X(v)}" y="${H-m.b+18}" fill="${K.mut}" font-size="12" text-anchor="middle">${v}</text>`});
+ s+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" fill="${K.mut}" font-size="12" text-anchor="middle">${o.xl}</text>`;
+ s+=`<text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" fill="${K.mut}" font-size="12" text-anchor="middle">${o.yl}</text>`;
+ (o.hlines||[]).forEach(h=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.c}" stroke-width="2" stroke-dasharray="6 5"/><text x="${h.left?m.l+6:W-m.r-4}" y="${Y(h.y)+(h.dy??-6)}" fill="${h.c}" font-size="12" font-weight="600" text-anchor="${h.left?'start':'end'}">${h.t}</text>`});
+ const cid='cp_'+svg.id;s+=`<clipPath id="${cid}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath><g clip-path="url(#${cid})">`;
+ o.series.forEach(sr=>{
+  if(sr.line!==false)s+=`<polyline fill="none" stroke="${sr.c}" stroke-width="${sr.w||2.2}" points="${sr.x.map((x,i)=>X(x)+','+Y(sr.y[i])).join(' ')}"/>`;
+  if(sr.dots!==false)s+=sr.x.map((x,i)=>`<circle cx="${X(x)}" cy="${Y(sr.y[i])}" r="${sr.r||3.5}" fill="${sr.c}"/>`).join('');
+  if(sr.lab){const i=sr.labAt??sr.x.length-1;s+=`<text x="${X(sr.x[i])+(sr.labDx??0)}" y="${Y(sr.y[i])+(sr.labDy??-9)}" fill="${sr.c}" font-size="12.5" font-weight="600" text-anchor="${sr.anchor||'end'}">${sr.lab}</text>`}
+ });
+ s+='</g>';
+ (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" stroke="${v.c}" stroke-width="1.5" stroke-dasharray="3 4"/><text x="${X(v.x)+5}" y="${m.t+12}" fill="${v.c}" font-size="12" font-weight="600">${v.t}</text>`});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+
+// --- sensor en el baño ---
+let BD=null;
+function bathSim(){
+ const g=rng(seed+17),Sn=10,dt=0.5,tEnd=60,T0=B.T+5*B.dir,d=B.dir; // llega subiendo (dir=−1) → rama de subida (−h/2), igual que en la calibración
+ const Vstat=Ts=>P.Voff+P.S*Ts+P.c*1e-3*(Ts-37.5)**2+d*P.h/2;   // mV
+ const t=[],read=[],clean=[];
+ for(let k=0;k<=tEnd/dt;k++){const tt=k*dt,Ts=B.T+(T0-B.T)*Math.exp(-tt/B.tau);
+  t.push(tt);clean.push(Vstat(Ts)/Sn);read.push((Vstat(Ts)+P.sig*g())/Sn)}
+ const last=read.filter((_,i)=>t[i]>=40),avg=last.reduce((a,b)=>a+b)/last.length;
+ const sd=Math.sqrt(last.reduce((a,b)=>a+(b-avg)**2,0)/(last.length-1));
+ const est=Vstat(B.T)/Sn-B.T;
+ let ts=null;for(let i=clean.length-1;i>=0;i--){if(Math.abs(clean[i]-B.T)>0.1){ts=i===clean.length-1?null:t[i+1];break}if(i===0)ts=0}
+ BD={t,read,clean,avg,sd,est,ts,T0};
+}
+function drawBath(){
+ if(!BD)return;
+ chart($('cBath'),{xl:'Tiempo desde que se sumerge (s)',yl:'Lectura (°C)',xr:[0,60],xticks:[0,10,20,30,40,50,60],yd:1,noZero:true,
+  yr:B.zoom?[B.T-1.5,B.T+1.5]:null,yInc:[B.T+0.25,B.T-0.25],bands:[{lo:B.T-0.1,hi:B.T+0.1,c:K.grn}],
+  hlines:[{y:B.T,c:K.grn,t:`baño = ${f(B.T,1)} °C`,dy:B.dir<0?-6:16,left:true}],
+  vlines:[{x:40,c:K.mut,t:'promedio desde aquí'}],
+  series:[{x:BD.t,y:BD.read,c:K.blue,line:false,r:2.4},
+          {x:BD.t,y:BD.clean,c:K.clay,dots:false,w:2.5,lab:'sin ruido',labAt:BD.t.length-1,labDy:B.dir<0?(BD.est>0?-9:16):(BD.est>0?-9:16)}]});
+}
+function bathStats(){
+ $('bStats').innerHTML=[
+  [f(BD.avg,2)+' °C','Lectura media (40–60 s)'],
+  [(BD.est>=0?'+':'')+f(BD.est,2)+' °C','Error estático (sin ruido)'],
+  [BD.ts===null?'nunca':f(BD.ts,1)+' s','Entra y se queda en ±0,1 °C']]
+ .map(([v,l])=>`<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+function renderBath(){bathSim();drawBath();bathStats();
+ $('bTo').textContent=f(B.T,1)+' °C';$('bTauo').textContent=f(B.tau,1)+' s';
+ document.querySelectorAll('#bDir button').forEach(b=>b.classList.toggle('on',+b.dataset.d===B.dir));
+ document.querySelectorAll('#bZoom button').forEach(b=>b.classList.toggle('on',(b.dataset.z==='1')===B.zoom))}
+
+let R=null;
+function draw(){
+ if(!R)return;
+ const mv=a=>a.map(v=>v*1000);
+ const rE=mv(R.re),rL=mv(R.rl),midI=7,up=rE[midI]>=rL[midI];
+ chart($('cRes'),{xl:'Temperatura de referencia (°C)',yl:'Residuo (mV)',series:[
+  {x:T,y:rE,c:K.blue,lab:'por extremos',labAt:midI,anchor:'middle',labDy:up?-10:18},
+  {x:T,y:rL,c:K.clay,lab:'mínimos cuadrados',labAt:midI,anchor:'middle',labDy:up?18:-10}]});
+ chart($('cHys'),{xl:'Temperatura (°C)',yl:'Diferencia (mV)',yInc:[0,P.h],
+  hlines:[{y:P.h,c:K.grn,t:`h verdadera = ${f(P.h)} mV`}],series:[{x:T,y:mv(R.dif),c:K.clay,line:false,r:4.5}]});
+ chart($('cRep'),{xl:'Temperatura (°C)',yl:'s (mV)',y0:true,yInc:[P.sig],
+  hlines:[{y:P.sig,c:K.grn,t:`σ verdadera = ${f(P.sig)} mV`}],series:[{x:T,y:mv(R.sp),c:K.blue,line:false,r:4.5}]});
+}
+
+function render(){
+ R=sim(P,seed);draw();renderBath();
+ const S=R.b,toC=v=>v/S,pf=v=>v/R.FSO*100;
+ $('stats').innerHTML=[
+  [f(pf(R.NLe),2)+' %','NL por extremos (FSO)'],[f(pf(R.NLl),2)+' %','NL mín. cuadrados (FSO)'],
+  [f(toC(R.NLl),3)+' °C','NL mín. cuadrados'],[f(R.b*1000,3),'S estimada (mV/°C)']]
+  .map(([v,l])=>`<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+ const trueNL=Math.abs(P.c*1e-6)*(7.5**2)*(2/3); // aprox. continua, MC
+ const rows=[
+  ['Sensibilidad (mV/°C)',f(P.S,3),f(R.b*1000,3),'—','—'],
+  ['No linealidad, mín. cuad. (mV)','≈ '+f(trueNL*1000,2),f(R.NLl*1000,2),f(pf(R.NLl),2)+' %',f(toC(R.NLl),3)],
+  ['Histéresis máxima (mV)',f(P.h,2),f(R.Hmax*1000,2),f(pf(R.Hmax),2)+' %',f(toC(R.Hmax),3)],
+  ['Histéresis media (mV)',f(P.h,2),f(R.Hmean*1000,2),f(pf(R.Hmean),2)+' %',f(toC(R.Hmean),3)],
+  ['Repetibilidad, s media (mV)',f(P.sig,2),f(R.sMean*1000,2),f(pf(R.sMean),2)+' %',f(toC(R.sMean),3)],
+  ['Rango de s entre puntos (mV)','—',f(R.sMin*1000,2)+' – '+f(R.sMax*1000,2),'—','—'],
+ ];
+ const cls=r=>{const t=parseFloat(String(r[1]).replace('≈ ','').replace(',','.')),e=parseFloat(r[2].replace(',','.'));
+  if(!(t>0))return'';return Math.abs(e-t)/t>0.25?' class="warn"':' class="good"'};
+ $('tbl').innerHTML=`<thead><tr><th>Característica</th><th>Verdadero</th><th>Estimado</th><th>% FSO</th><th>°C</th></tr></thead><tbody>`+
+  rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td${cls(r)}>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')+`</tbody>`;
+ $('seedtxt').textContent=`Semilla ${seed}. Verde: el estimado cae a menos del 25 % del verdadero; naranja: se aleja más. (El generador aleatorio no es el de NumPy, así que los números no coinciden exactamente con el notebook, pero el comportamiento sí.)`;
+ clin();
+}
+
+// --- experimento sistemático vs aleatorio ---
+const NS=[3,5,10,20,50,100];let EX=null;
+function experiment(){
+ EX=NS.map(n=>{let a={NL:0,Hm:0,Ha:0,Sd:0};const k0=40;
+  for(let k=0;k<k0;k++){const r=sim({...P,n},1000+k*7919);a.NL+=r.NLl/r.b;a.Hm+=r.Hmax/r.b;a.Ha+=Math.abs(r.Hmean)/r.b;a.Sd+=(r.sMax-r.sMin)*1000}
+  return {n,NL:a.NL/k0,Hm:a.Hm/k0,Ha:a.Ha/k0,Sd:a.Sd/k0}});
+ drawExp();
+}
+function drawExp(){
+ if(!EX)return;const out=EX;
+ const base={xl:'Ciclos n (escala log.)',logx:true,xr:[3,100],xticks:NS,rpad:22};
+ chart($('eNL'),{...base,yl:'°C',y0:true,series:[{x:NS,y:out.map(o=>o.NL),c:K.clay,lab:'NL',labAt:0,anchor:'start',labDx:6,labDy:18}]});
+ chart($('eH'),{...base,yl:'°C',y0:true,yInc:[P.h/P.S],hlines:[{y:P.h/P.S,c:K.grn,t:'verdadera'}],series:[
+  {x:NS,y:out.map(o=>o.Hm),c:K.clay,lab:'máxima',labAt:0,anchor:'start',labDx:6,labDy:-10},
+  {x:NS,y:out.map(o=>o.Ha),c:K.blue,lab:'media',labAt:0,anchor:'start',labDx:6,labDy:18}]});
+ chart($('eS'),{...base,yl:'mV',y0:true,series:[{x:NS,y:out.map(o=>o.Sd),c:K.blue,lab:'máx − mín de s',labAt:0,anchor:'start',labDx:6}]});
+}
+
+// --- verificación clínica ---
+let open=false;
+function clin(){
+ if(!open)return;
+ const Sn=10,S=P.S,tc=37;
+ const off=Math.abs(P.Voff)/Sn,gain=Math.abs((S-Sn)*tc)/Sn,curv=Math.abs(P.c*1e-3)*(4.5**2)/Sn,hys=P.h/2/Sn,rep=P.sig/Sn;
+ const lim=0.1,scale=Math.max(0.25,off+gain+curv+hys+rep)*1.05;
+ const bar=(n,v)=>`<div class="bar"><span>${n}</span><span class="t"><i style="width:${Math.min(100,v/scale*100)}%"></i><span class="lim" style="left:${lim/scale*100}%"></span></span><b>${f(v,3)} °C</b></div>`;
+ const block=(t,items)=>{const tot=items.reduce((a,[,v])=>a+v,0);
+  return `<div class="card"><h3 style="font-size:19px;margin-bottom:8px">${t}</h3>${items.map(([n,v])=>bar(n,v)).join('')}
+  <p class="tot ${tot<=lim?'ok':'no'}">Peor caso: <b>${f(tot,3)} °C</b> → ${tot<=lim?'cumple':'no cumple'} ±0,1 °C</p></div>`};
+ $('clin').innerHTML=block('Sin calibrar (lectura con 10 mV/°C nominal)',[['Offset',off],['Ganancia a 37 °C',gain],['Curvatura (peor punto)',curv],['Histéresis (± h/2)',hys],['Repetibilidad (1σ)',rep]])
+  +block('Tras corregir offset, ganancia y curvatura',[['Histéresis (± h/2)',hys],['Repetibilidad (1σ)',rep]]);
+}
+$('unlock').addEventListener('click',()=>{open=true;$('lock').hidden=true;$('clin').hidden=false;$('clinNote').hidden=false;clin()});
+
+// --- controles ---
+$('ctls').innerHTML=CTL.map(c=>`<div class="ctl"><label for="i_${c.k}"><span>${c.lab}</span><b id="o_${c.k}"></b></label>
+ <input type="range" id="i_${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"><small>${c.h}</small></div>`).join('');
+function sync(){CTL.forEach(c=>{$('i_'+c.k).value=P[c.k];$('o_'+c.k).textContent=f(+P[c.k],c.d)+(c.u?' '+c.u:'')});$('bT').value=B.T;$('bTau').value=B.tau}
+CTL.forEach(c=>{const el=$('i_'+c.k);
+ el.addEventListener('input',()=>{P[c.k]=+el.value;$('o_'+c.k).textContent=f(+el.value,c.d)+(c.u?' '+c.u:'');markPreset();render()});
+ el.addEventListener('change',experiment)});
+$('bT').addEventListener('input',e=>{B.T=+e.target.value;renderBath()});
+$('bTau').addEventListener('input',e=>{B.tau=+e.target.value;renderBath()});
+$('bDir').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;B.dir=+b.dataset.d;renderBath()});
+$('bZoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;B.zoom=b.dataset.z==='1';renderBath()});
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('');
+function markPreset(){document.querySelectorAll('#presets button').forEach(b=>{const p=PRE[b.dataset.i].p;b.classList.toggle('on',Object.keys(p).every(k=>+p[k]===+P[k]))})}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(P,PRE[b.dataset.i].p);sync();markPreset();render();experiment()});
+$('reseed').addEventListener('click',()=>{seed=Math.floor(Math.random()*1e6);render()});
+
+function redrawAll(){pal();draw();drawBath();drawExp()}
+pal();sync();markPreset();render();experiment();
+const ro=new ResizeObserver(()=>{draw();drawBath();drawExp()});
+['cBath','cRes','cHys','cRep','eS'].forEach(id=>ro.observe($(id)));
+const mo=new MutationObserver(redrawAll);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',redrawAll);
+}
+</script>
+</body>
+</html>

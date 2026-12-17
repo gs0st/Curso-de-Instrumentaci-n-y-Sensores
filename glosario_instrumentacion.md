@@ -19,3 +19,11 @@
 | Veracidad | Cercanía de la media al valor verdadero (errores sistemáticos) | — | 01a |
 | Precisión | Cercanía entre medidas repetidas (errores aleatorios) | — | 01a |
 | Exactitud | Cercanía de una medida al valor verdadero (veracidad + precisión) | — | 01a |
+| Sistema de orden 0/1/2 | Número de formas de almacenar energía del sensor; fija la forma de su respuesta temporal | — | 01b |
+| Constante de tiempo τ | Tiempo para recorrer el 63,2 % de un escalón (orden 1) | $\tau = mc/(hA)$ | 01b |
+| Tiempo de establecimiento | Tiempo hasta que el error queda dentro de una banda ε | $t_\varepsilon = \tau\ln(\Delta x/\varepsilon)$ | 01b |
+| Error dinámico | Diferencia entre la lectura y el valor que daría en régimen estático; decae con el tiempo | — | 01b |
+| Frecuencia de corte | Frecuencia en la que la amplitud cae a $1/\sqrt2$ (−3 dB) y la fase es −45° (orden 1) | $f_c = 1/(2\pi\tau)$ | 01b |
+| Frecuencia natural | Frecuencia de oscilación sin amortiguamiento (orden 2) | $\omega_n = \sqrt{k/m}$ | 01b |
+| Coeficiente de amortiguamiento | Cuánto se frena la oscilación (orden 2) | $\zeta = b/(2\sqrt{km})$ | 01b |
+| Sobreoscilación | Exceso máximo sobre el valor final tras un escalón | $M_p = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$ | 01b |
